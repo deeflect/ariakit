@@ -34,6 +34,21 @@ function getPanelMotion(page: Page) {
 const intervals = [16];
 
 withFramework(import.meta.dirname, async ({ test }) => {
+  test("Tab skips the panel that is leaving", async ({ page, q }) => {
+    // Extend the transition so slow CI runners can press Tab during it.
+    await page.addStyleTag({
+      content: "[role=tabpanel] { transition-duration: 10s !important; }",
+    });
+    const leavingPanel = page.locator("[role=tabpanel][data-leave]");
+    await q.tab(tab1).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(q.tab(tab2)).toBeFocused();
+    await expect(leavingPanel).toBeVisible();
+
+    await page.keyboard.press("Tab");
+    await expect(q.tabpanel(tab2)).toBeFocused();
+  });
+
   test("switch tabs", async ({ page, q }) => {
     await expect(q.tab(tab1)).toHaveAttribute("aria-selected", "true");
     await expect(q.tabpanel(tab1)).toBeVisible();

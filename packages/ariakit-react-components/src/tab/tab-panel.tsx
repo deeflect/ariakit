@@ -12,7 +12,7 @@ import {
 import type { Props } from "@ariakit/react-utils";
 import { getFirstTabbableIn, invariant } from "@ariakit/utils";
 import type { ElementType, KeyboardEvent, RefObject } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, version } from "react";
 import type { CollectionItemOptions } from "../collection/collection-item.tsx";
 import { useCollectionItem } from "../collection/collection-item.tsx";
 import type { DisclosureContentOptions } from "../disclosure/disclosure-content.tsx";
@@ -29,6 +29,11 @@ import type { TabStore } from "./tab-store.ts";
 const TagName = "div" satisfies ElementType;
 type TagName = typeof TagName;
 type HTMLType = HTMLElementTagNameMap[TagName];
+
+// React 17 and 18 serialize inert as a string attribute.
+const inertProps = (
+  Number.parseInt(version, 10) >= 19 ? { inert: true } : { inert: "" }
+) as { inert: boolean };
 
 /**
  * Returns props to create a `TabPanel` component.
@@ -140,11 +145,11 @@ export const useTabPanel = createHook<TagName, TabPanelOptions>(
     // dependency covers the single-panel pattern, where the panel stays mounted
     // and only its tabId and children change on tab selection.
     useSafeLayoutEffect(() => {
-      if (!mounted) return;
+      if (!open || !mounted) return;
       const element = ref.current;
       if (!element) return;
       setHasTabbableChildren(!!getFirstTabbableIn(element));
-    }, [mounted, tabId]);
+    }, [open, mounted, tabId]);
 
     const getItem = useCallback<NonNullable<CollectionItemOptions["getItem"]>>(
       (item) => {
@@ -193,6 +198,8 @@ export const useTabPanel = createHook<TagName, TabPanelOptions>(
       "aria-labelledby":
         props["aria-label"] != null ? undefined : tabId || undefined,
       ...props,
+      // A leaving panel stays visible until its transition ends.
+      ...(!open && mounted && inertProps),
       id,
       children: unmountOnHide && !mounted ? null : props.children,
       ref: useMergeRefs(ref, props.ref),
