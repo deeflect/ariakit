@@ -1,4 +1,4 @@
-import { click, dispatch, focus, hover, press, q } from "@ariakit/test";
+import { click, dispatch, focus, hover, press, q, sleep } from "@ariakit/test";
 import { expect, test } from "vitest";
 
 const hoverOutside = async () => {
@@ -27,6 +27,25 @@ test("stays open when hover is followed by keyboard focus", async () => {
   await focus(anchor);
   await hoverOutside();
   expect(q.tooltip("Tooltip content")).toBeVisible();
+});
+
+// https://github.com/ariakit/ariakit/issues/8160
+test("stays open when keyboard focus reaches the anchor during a pending hide", async () => {
+  const anchor = q.button("Delayed hide anchor");
+  await focus(q.button("After tooltip"));
+  await hover(anchor);
+  const tooltip = await q.tooltip.wait("Delayed hide content");
+  await hoverOutside();
+  await press.Tab();
+  expect(anchor).toHaveFocus();
+  expect(anchor).toHaveAttribute("data-focus-visible");
+  expect(tooltip).toHaveAttribute("data-open");
+
+  await sleep(1000);
+  expect(tooltip).toHaveAttribute("data-open");
+
+  await press.ShiftTab();
+  expect(tooltip).not.toHaveAttribute("data-open");
 });
 
 test("shows on focus and hides after focus moves", async () => {

@@ -40,6 +40,7 @@ import { useEscapeClose } from "../dialog/utils/__use-escape-close.ts";
 import { getTreeActiveElement } from "../focusable/__utils.ts";
 import type { PopoverOptions } from "../popover/popover.tsx";
 import { usePopover } from "../popover/popover.tsx";
+import { registerHovercardHideTimeout } from "./__hide-timeout.ts";
 import type { ScrollHoverListener } from "./__scroll-hover.ts";
 import {
   addScrollHoverListener,
@@ -546,6 +547,7 @@ export const useHovercard = createHook<TagName, HovercardOptions>(
         scheduleHide();
       };
       return chain(
+        registerHovercardHideTimeout(element, clearHideTimeout),
         addGlobalEventListener("pointerdown", onPointerDown, true),
         addGlobalEventListener("mousemove", onMouseMove, true),
         addScrollHoverListener(onScrollHover),

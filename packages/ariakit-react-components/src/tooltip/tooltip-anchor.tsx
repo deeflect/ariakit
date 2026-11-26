@@ -16,6 +16,7 @@ import {
 } from "@ariakit/utils";
 import type { ElementType, FocusEvent, SyntheticEvent } from "react";
 import { useEffect, useRef } from "react";
+import { cancelHovercardHide } from "../hovercard/__hide-timeout.ts";
 import { useHovercardTrigger } from "../hovercard/__hovercard-trigger.tsx";
 import type { HovercardAnchorOptions } from "../hovercard/hovercard-anchor.tsx";
 import { globalStore, hidingStores, setInstant } from "./__global-store.ts";
@@ -182,6 +183,7 @@ export const useTooltipAnchor = createHook<TagName, TooltipAnchorOptions>(
       if (isEscapeKeyEvent(event.nativeEvent)) return;
       if (event.nativeEvent === returnedFocusRef.current) return;
       if (!store) return;
+      cancelHovercardHide(store.getState().contentElement);
       store.setAnchorElement(event.currentTarget);
       showStore(store);
     });
